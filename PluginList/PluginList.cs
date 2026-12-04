@@ -3,6 +3,7 @@ using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
+using ECommons;
 using PluginList.UI;
 
 namespace PluginList {
@@ -23,8 +24,10 @@ namespace PluginList {
             IDalamudPluginInterface pluginInterface,
             ICommandManager commandManager,
             IPluginLog pluginLogger,
-            IGameInteropProvider gameInteropProvider) {
+            IGameInteropProvider gameInteropProvider,
+            ITextureProvider textureProvider) {
             Instance = this;
+            ECommonsMain.Init(pluginInterface, this);
 
             _pluginInterface = pluginInterface;
             _commandManager = commandManager;
@@ -35,7 +38,7 @@ namespace PluginList {
             ChatExecutor.Initialize(gameInteropProvider);
 
             _hoverDock = new HoverDock(_config);
-            _mainUI = new Menu(_config, SaveConfig, _pluginInterface, _hoverDock);
+            _mainUI = new Menu(_config, SaveConfig, _pluginInterface, _hoverDock, textureProvider);
 
             _windowSystem.AddWindow(_hoverDock);
             _windowSystem.AddWindow(_mainUI);
@@ -63,6 +66,7 @@ namespace PluginList {
 
             _commandManager.RemoveHandler("/pluginlist");
             _commandManager.RemoveHandler("/pl");
+            ECommonsMain.Dispose();
         }
 
         internal void SaveConfig() => _pluginInterface.SavePluginConfig(_config);

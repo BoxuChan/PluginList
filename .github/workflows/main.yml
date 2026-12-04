@@ -34,7 +34,7 @@ jobs:
       - name: Package
         uses: vimtor/action-zip@v1
         with:
-          files: PluginList\bin\x64\Release\PluginList.dll PluginList\bin\x64\Release\PluginList.json PluginList\bin\x64\Release\PluginList.pdb PluginList\bin\x64\Release\icon.png PluginList\bin\x64\Release\README.md
+          files: PluginList\bin\x64\Release\PluginList.dll PluginList\bin\x64\Release\ECommons.dll PluginList\bin\x64\Release\PluginList.json PluginList\bin\x64\Release\PluginList.pdb PluginList\bin\x64\Release\icon.png PluginList\bin\x64\Release\README.md
           dest: PluginList\bin\Package\PluginList.zip
 
       - name: Create GitHub Release

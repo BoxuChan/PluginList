@@ -2,8 +2,10 @@ using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
 
 namespace PluginList.UI {
     internal enum Category {
@@ -11,7 +13,8 @@ namespace PluginList.UI {
         Commands,
         Macros,
         Organization,
-        About
+        About,
+        Repository
     }
 
     internal sealed partial class Menu : Window, IDisposable {
@@ -19,17 +22,20 @@ namespace PluginList.UI {
         private readonly Action _saveConfig;
         internal readonly IDalamudPluginInterface _pluginInterface;
         private readonly HoverDock _hoverDock;
+        private readonly ITextureProvider _tex;
+        private float _windowWidth;
 
         private Category _category = Category.Plugins;
 
         private bool _theme;
         private const int ThemeColor = 10;
 
-        internal Menu(Config config, Action saveConfig, IDalamudPluginInterface pluginInterface, HoverDock hoverDock) : base("PluginList  |  v1.0.0.0###PluginListMain", ImGuiWindowFlags.NoScrollbar, forceMainWindow: false) {
+        internal Menu(Config config, Action saveConfig, IDalamudPluginInterface pluginInterface, HoverDock hoverDock, ITextureProvider tex) : base("PluginList  |  v2.0.0.0###PluginListMain", ImGuiWindowFlags.NoScrollbar, forceMainWindow: false) {
             _config = config;
             _saveConfig = saveConfig;
             _pluginInterface = pluginInterface;
             _hoverDock = hoverDock;
+            _tex = tex;
 
             SizeConstraints = new WindowSizeConstraints {
                 MinimumSize = new Vector2(550, 450),
@@ -49,9 +55,20 @@ namespace PluginList.UI {
             });
         }
 
-        public void Dispose() { }
+        public void Dispose() => _repoClient?.Dispose();
 
         public override void PreDraw() {
+            var minWidth = 550f;
+
+            if (_category == Category.Repository) {
+                minWidth = Math.Max(minWidth, _repoMinWidth / ImGuiHelpers.GlobalScale);
+            }
+
+            SizeConstraints = new WindowSizeConstraints {
+                MinimumSize = new Vector2(minWidth, 450),
+                MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
+            };
+
             if (!_theme) {
                 ImGui.PushStyleColor(ImGuiCol.WindowBg, new Vector4(0.06f, 0.06f, 0.10f, 0.97f));
                 ImGui.PushStyleColor(ImGuiCol.ChildBg, new Vector4(0.04f, 0.04f, 0.08f, 1.00f));
@@ -76,6 +93,8 @@ namespace PluginList.UI {
         }
 
         public override void Draw() {
+            _windowWidth = ImGui.GetWindowSize().X;
+
             var windowStyle = ImGui.GetStyle();
             var footerHeight = ImGui.GetTextLineHeight() + windowStyle.ItemSpacing.Y * 2f;
             var contentHeight = ImGui.GetContentRegionAvail().Y - footerHeight;
@@ -124,6 +143,7 @@ namespace PluginList.UI {
                     ImGui.Spacing();
                     
                     NavItem("About", Category.About, FontAwesomeIcon.InfoCircle, defaultIconColor);
+                    NavItem("Repository", Category.Repository, FontAwesomeIcon.Cubes, defaultIconColor);
                 }
                 
                 ImGui.EndChild();
@@ -162,6 +182,16 @@ namespace PluginList.UI {
                                 UIOrganization();
                                 break;
                             
+                            case Category.Repository:
+                                PushScrollbarStyle();
+                                if (ImGui.BeginChild("##RepositoryScroll", new Vector2(0, ImGui.GetContentRegionAvail().Y), false, ImGuiWindowFlags.AlwaysVerticalScrollbar)) {
+                                    DrawRepository();
+                                }
+
+                                ImGui.EndChild();
+                                PopScrollbarStyle();
+                                break;
+                            
                             case Category.About:
                                 PushScrollbarStyle();
                                 if (ImGui.BeginChild("##AboutScroll", new Vector2(0, ImGui.GetContentRegionAvail().Y), false)) {
@@ -191,7 +221,7 @@ namespace PluginList.UI {
 
             ImGui.EndTable();
 
-            var footerText = "© Boxu - 2026 | Dalamud 15.0.0 (Patch 7.5)";
+            var footerText = "© Boxu - 2026 | Dalamud 15.0.0 (Patch 7.58)";
             var footerAvailableWidth = ImGui.GetContentRegionAvail().X;
             ImGui.SetCursorPosX(ImGui.GetCursorPosX() + footerAvailableWidth - ImGui.CalcTextSize(footerText).X - 4f);
             
